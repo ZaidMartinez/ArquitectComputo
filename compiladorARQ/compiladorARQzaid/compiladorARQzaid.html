@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>C2VHDL // Compilador</title>
+  <title>C2HDL // Compilador</title>
   <link rel="stylesheet" href="stylesARQzaid.css">
 </head>
 <body>
@@ -19,6 +19,9 @@
   <input type="radio" name="tab" id="tab-bin">
   <input type="radio" name="tab" id="tab-vhdl">
   <input type="radio" name="tab" id="tab-sim">
+
+  <!-- Halo de fondo reactivo a la ISA -->
+  <div class="bg-glow" aria-hidden="true"></div>
 
   <!-- Lluvia Matrix -->
   <div class="rain" aria-hidden="true">
@@ -46,7 +49,7 @@
     <!-- Cabecera -->
     <header class="hero">
       <p class="eyebrow">&gt; arquitectura y organización de computadoras</p>
-      <h1 class="glitch" data-text="C2VHDL">C2VHDL</h1>
+      <h1 class="glitch" data-text="C2HDL">C2HDL</h1>
       <p class="tagline">COMPILADOR <b>C → ASM → BINARIO → VHDL</b><span class="cursor"></span></p>
       <div class="hero-meta">
         <span class="pill-live"><i class="dot"></i> SISTEMA EN LÍNEA</span>
@@ -80,32 +83,36 @@
     <section class="panel">
       <h2 class="section-title">02. Editor de código fuente</h2>
 
-      <div class="editor-box">
+      <div class="editor-box" id="drop-zone">
         <div class="editor-top">
           <div class="file-meta">
-            <span class="file-name">main.c</span>
+            <span class="file-name" id="active-filename">main.c</span>
             <span class="file-sep">·</span>
             <span class="file-lang">C SOURCE</span>
           </div>
           <div class="editor-actions">
+            <input type="file" id="c-file-input" accept=".c,.h,.txt" hidden>
+            <button type="button" id="btn-upload" class="btn-tool" title="Cargar archivo .c">↑ CARGAR .C</button>
             <label for="run" class="btn-compile">
               <span class="when-off">▶ COMPILAR</span>
               <span class="when-on">■ REINICIAR</span>
             </label>
-            <button type="reset" form="c-form" class="btn-clear" title="Restaurar ejemplo">↻ LIMPIAR</button>
+            <button type="button" id="btn-reset" class="btn-tool" title="Restaurar código de ejemplo">↻ LIMPIAR</button>
           </div>
         </div>
 
-        <form id="c-form" class="editor-body">
-          <textarea class="editor" spellcheck="false" rows="7" aria-label="Editor de código C" placeholder="Editor de código C...">int main() {
+        <div class="editor-body">
+          <div class="drop-overlay" aria-hidden="true">Suelta aquí tu archivo <b>.c</b> para cargarlo</div>
+          <textarea id="c-editor" class="editor" spellcheck="false" rows="7" aria-label="Editor de código C" placeholder="Escribe código en C o arrastra aquí un archivo .c...">int main() {
     int a = 5;
     int b = 3;
     int c = a + b;
     return c;
 }</textarea>
-        </form>
+        </div>
       </div>
-      <p class="hint">Maqueta interactiva: al pulsar <b>COMPILAR</b> se muestra el flujo de ejemplo para la ISA seleccionada.</p>
+      <p class="hint" id="editor-status">Puedes escribir directamente, pulsar <b>↑ CARGAR .C</b> o arrastrar un archivo <code>.c</code> al recuadro.</p>
+      <div class="compile-error" id="compile-error" hidden></div>
     </section>
 
     <!-- 03. Proceso de compilación -->
@@ -157,17 +164,21 @@
         <!-- Pestaña ASM -->
         <div class="tab-pane" data-pane="asm">
           <div class="pane-header">
-            <span class="pane-file">main.s ·
+            <span class="pane-file"><span class="out-basename">main</span>.s ·
               <span data-isa="riscv">RISC-V</span>
               <span data-isa="mips">MIPS</span>
               <span data-isa="arm">ARM</span>
             </span>
-            <span class="pane-status">OK ✔</span>
+            <div class="pane-actions">
+              <button type="button" class="btn-export" data-download="asm" data-ext="s">⬇ Descargar .s</button>
+              <button type="button" class="btn-export" data-download="asm" data-ext="asm">⬇ Descargar .asm</button>
+              <button type="button" class="btn-export" data-copy="asm">⧉ Copiar</button>
+            </div>
           </div>
           <div class="code-card">
             <div class="code-card-bar">
               <span>&lt;/&gt; asm</span>
-              <span class="code-card-icons" aria-hidden="true">⇥ ⧉</span>
+              <span class="pane-status">OK ✔</span>
             </div>
             <pre data-isa="riscv"><span class="k">addi</span> <span class="r">x5</span>, <span class="r">x0</span>, <span class="n">5</span>      <span class="c"># a = 5</span>
 <span class="k">addi</span> <span class="r">x6</span>, <span class="r">x0</span>, <span class="n">3</span>      <span class="c"># b = 3</span>
@@ -187,7 +198,7 @@
         <!-- Pestaña BINARIO -->
         <div class="tab-pane" data-pane="bin">
           <div class="pane-header">
-            <span class="pane-file">program.hex · 32 bits</span>
+            <span class="pane-file"><span class="out-basename">main</span>.hex · 32 bits</span>
             <span class="pane-status">OK ✔</span>
           </div>
           <div class="table-wrap" data-isa="riscv">
@@ -229,14 +240,21 @@
         <div class="tab-pane" data-pane="vhdl">
           <div class="pane-header">
             <span class="pane-file">inst_mem.vhd</span>
-            <span class="pane-status">OK ✔</span>
+            <div class="pane-actions">
+              <button type="button" class="btn-export" data-download="vhdl" data-ext="vhdl">⬇ Descargar .vhdl</button>
+              <button type="button" class="btn-export" data-copy="vhdl">⧉ Copiar</button>
+            </div>
           </div>
           <div class="code-card">
             <div class="code-card-bar">
               <span>&lt;/&gt; vhdl</span>
-              <span class="code-card-icons" aria-hidden="true">⬇ ⧉</span>
+              <span class="pane-status">OK ✔</span>
             </div>
-            <pre data-isa="riscv"><span class="k">entity</span> inst_mem <span class="k">is</span>
+            <pre data-isa="riscv"><span class="k">library</span> IEEE;
+<span class="k">use</span> IEEE.STD_LOGIC_1164.<span class="k">ALL</span>;
+<span class="k">use</span> IEEE.NUMERIC_STD.<span class="k">ALL</span>;
+
+<span class="k">entity</span> inst_mem <span class="k">is</span>
   <span class="k">port</span> ( addr : <span class="k">in</span>  std_logic_vector(7 <span class="k">downto</span> 0);
          inst : <span class="k">out</span> std_logic_vector(31 <span class="k">downto</span> 0) );
 <span class="k">end</span> inst_mem;
@@ -250,7 +268,11 @@
 <span class="k">begin</span>
   inst &lt;= ROM(to_integer(unsigned(addr)));
 <span class="k">end</span> rtl;</pre>
-            <pre data-isa="mips"><span class="k">entity</span> inst_mem <span class="k">is</span>
+            <pre data-isa="mips"><span class="k">library</span> IEEE;
+<span class="k">use</span> IEEE.STD_LOGIC_1164.<span class="k">ALL</span>;
+<span class="k">use</span> IEEE.NUMERIC_STD.<span class="k">ALL</span>;
+
+<span class="k">entity</span> inst_mem <span class="k">is</span>
   <span class="k">port</span> ( addr : <span class="k">in</span>  std_logic_vector(7 <span class="k">downto</span> 0);
          inst : <span class="k">out</span> std_logic_vector(31 <span class="k">downto</span> 0) );
 <span class="k">end</span> inst_mem;
@@ -264,7 +286,11 @@
 <span class="k">begin</span>
   inst &lt;= ROM(to_integer(unsigned(addr)));
 <span class="k">end</span> rtl;</pre>
-            <pre data-isa="arm"><span class="k">entity</span> inst_mem <span class="k">is</span>
+            <pre data-isa="arm"><span class="k">library</span> IEEE;
+<span class="k">use</span> IEEE.STD_LOGIC_1164.<span class="k">ALL</span>;
+<span class="k">use</span> IEEE.NUMERIC_STD.<span class="k">ALL</span>;
+
+<span class="k">entity</span> inst_mem <span class="k">is</span>
   <span class="k">port</span> ( addr : <span class="k">in</span>  std_logic_vector(7 <span class="k">downto</span> 0);
          inst : <span class="k">out</span> std_logic_vector(31 <span class="k">downto</span> 0) );
 <span class="k">end</span> inst_mem;
@@ -312,18 +338,18 @@
         </div>
       </div>
 
-      <p class="results-note">Ejemplo interactivo de cómo podrían funcionar las pestañas y el flujo del compilador.</p>
+      <p class="results-note">Puedes descargar el ensamblador (<code>.s</code> / <code>.asm</code>) o la memoria de instrucciones (<code>.vhdl</code>) según la arquitectura elegida.</p>
     </section>
 
     <!-- Roadmap -->
     <section class="panel">
       <h2 class="section-title">// Roadmap del proyecto</h2>
       <ul class="road">
-        <li class="done">Maqueta HTML + CSS (esta versión)</li>
+        <li class="done">Maqueta HTML + CSS + carga/descarga de archivos</li>
         <li>Analizador léxico y sintáctico de C (JavaScript)</li>
         <li>Generador de ensamblador por ISA</li>
         <li>Ensamblador → código máquina binario</li>
-        <li>Exportar archivo .vhdl para la memoria de instrucciones</li>
+        <li>Exportar archivo .vhdl con código compilado</li>
         <li>Simulador del procesador en el navegador</li>
       </ul>
     </section>
@@ -331,14 +357,13 @@
     <footer class="foot">
       <span>C2HDL · Arquitectura y Organización de Computadoras</span>
       <span>wake up, compiler…</span>
-      <span>Integrantes:
-        - Sánchez Aguilar Luis Ángel
-        - Álvarez Olivera Irving Damián
-        - Martinez Cesar Zaid
-      </span>
+      <span>Integrantes: -Sánchez Aguilar Luis Ángel -Álvarez Olivera Irving Damián -Martinez Cesar Zaid</span>
     </footer>
 
   </main>
 
+  <script src="app.js"></script>
+  <script src="js/pipeline.js"></script>
+  <script src="js/asm-to-bin.js"></script>
 </body>
 </html>
