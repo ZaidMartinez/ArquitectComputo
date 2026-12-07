@@ -112,6 +112,7 @@
         </div>
       </div>
       <p class="hint" id="editor-status">Puedes escribir directamente, pulsar <b>↑ CARGAR .C</b> o arrastrar un archivo <code>.c</code> al recuadro.</p>
+      <div class="compile-error" id="compile-error" hidden></div>
     </section>
 
     <!-- 03. Proceso de compilación -->
@@ -362,5 +363,7 @@
   </main>
 
   <script src="app.js"></script>
+  <script src="js/pipeline.js"></script>
+  <script src="js/asm-to-bin.js"></script>
 </body>
 </html>
